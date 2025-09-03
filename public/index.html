@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Screenshot Capture</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    button { margin: 5px; padding: 10px; }
+    img { max-width: 80%; margin-top: 10px; display: none; }
+    textarea { width: 80%; height: 100px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Screenshot Capture & OCR</h2>
+  <button onclick="requestCapture()">📸 Capture Screenshot</button>
+  <button onclick="toggleImage()">🖼 Toggle Image</button>
+  <button onclick="copyText()">📋 Copy Text</button>
+
+  <div>
+    <img id="screenshot"/>
+    <textarea id="extractedText" readonly></textarea>
+  </div>
+
+  <script>
+    let lastImage = "";
+    let text = "";
+
+    async function requestCapture() {
+      await fetch("/request-capture");
+      // poll until result available
+      let done = false;
+      while (!done) {
+        const res = await fetch("/result");
+        const data = await res.json();
+        if (data.image) {
+          lastImage = data.image;
+          text = data.text;
+          document.getElementById("screenshot").src = lastImage;
+          document.getElementById("screenshot").style.display = "block";
+          document.getElementById("extractedText").value = text;
+          done = true;
+        } else {
+          await new Promise(r => setTimeout(r, 1000));
+        }
+      }
+    }
+
+    function toggleImage() {
+      const img = document.getElementById("screenshot");
+      img.style.display = img.style.display === "none" ? "block" : "none";
+    }
+
+    function copyText() {
+      const textarea = document.getElementById("extractedText");
+      textarea.select();
+      document.execCommand("copy");
+      alert("Text copied to clipboard!");
+    }
+  </script>
+</body>
+</html>
